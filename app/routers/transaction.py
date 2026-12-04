@@ -134,6 +134,7 @@ async def get_transactions(
     category_id: Optional[int] = Query(default=None),
     from_date:   Optional[str] = Query(default=None),
     to_date:     Optional[str] = Query(default=None),
+    q:           Optional[str] = Query(default=None),
     user_id:     int           = Depends(get_current_user_id),
     accept_language: str = Header(default="vi"),
 ):
@@ -146,6 +147,10 @@ async def get_transactions(
     if category_id is not None: conditions.append("t.category_id = %s"); params.append(category_id)
     if from_date:               conditions.append("t.date_time >= %s");  params.append(from_date)
     if to_date:                 conditions.append("t.date_time <= %s");  params.append(to_date)
+    if q and q.strip():
+        search_pattern = f"%{q.strip()}%"
+        conditions.append("(t.content LIKE %s OR t.amount LIKE %s OR t.notes LIKE %s OR t.tags LIKE %s)")
+        params.extend([search_pattern, search_pattern, search_pattern, search_pattern])
 
     where = " AND ".join(conditions)
     params += [limit, offset]
